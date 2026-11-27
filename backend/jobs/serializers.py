@@ -1,8 +1,7 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Category, Job
-
+from .models import Application, Category, Job
 
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
@@ -55,3 +54,19 @@ class JobSerializer(serializers.ModelSerializer):
         if start and end and end <= start:
             raise serializers.ValidationError("End time must be after start time.")
         return data
+    
+class ApplicationSerializer(serializers.ModelSerializer):
+    job_detail = JobSerializer(source="job", read_only=True)
+    worker_name = serializers.CharField(source="worker.username", read_only=True)
+    worker_bio = serializers.CharField(source="worker.bio", read_only=True)
+    worker_area = serializers.CharField(source="worker.area", read_only=True)
+    worker_verified = serializers.BooleanField(source="worker.is_verified", read_only=True)
+
+    class Meta:
+        model = Application
+        fields = [
+            "id", "job", "job_detail", "worker", "worker_name", "worker_bio",
+            "worker_area", "worker_verified", "message", "status", "is_paid",
+            "applied_at",
+        ]
+        read_only_fields = ["id", "job", "worker", "status", "is_paid", "applied_at"]

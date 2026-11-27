@@ -7,6 +7,11 @@ class IsProvider(permissions.BasePermission):
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.role == "provider"
 
+class IsWorker(permissions.BasePermission):
+    message = "Only workers can do this."
+
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role == "worker"
 
 class IsJobOwnerOrReadOnly(permissions.BasePermission):
     message = "You can only change your own jobs."
