@@ -12,6 +12,7 @@ class CategorySerializer(serializers.ModelSerializer):
 class JobSerializer(serializers.ModelSerializer):
     provider_name = serializers.CharField(source="provider.username", read_only=True)
     category_name = serializers.CharField(source="category.name", read_only=True)
+    distance_km = serializers.SerializerMethodField()
 
     class Meta:
         model = Job
@@ -19,10 +20,13 @@ class JobSerializer(serializers.ModelSerializer):
             "id", "provider", "provider_name", "category", "category_name",
             "title", "description", "pay_amount", "date", "start_time", "end_time",
             "address_text", "latitude", "longitude", "workers_needed",
-            "status", "created_at",
+            "status", "distance_km" , "created_at",
         ]
         read_only_fields = ["id", "provider", "status", "created_at"]
 
+    def get_distance_km(self, obj):
+        return getattr(obj, "distance_km", None)
+    
     def validate_date(self, value):
         if value < timezone.localdate():
             raise serializers.ValidationError("The job date cannot be in the past.")

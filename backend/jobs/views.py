@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from .models import Application, Category, Job
 from .permissions import IsJobOwnerOrReadOnly, IsProvider, IsWorker
 from .serializers import ApplicationSerializer, CategorySerializer, JobSerializer
+from .utils import haversine_km
 
 class CategoryListView(generics.ListAPIView):
     queryset = Category.objects.all()
@@ -34,6 +35,50 @@ class JobListCreateView(generics.ListCreateAPIView):
             queryset = queryset.filter(category_id=category)
 
         return queryset.order_by("date", "start_time")
+    
+    def list(self, request, *args, **kwargs):
+        lat = request.query_params.get("lat")
+        lng = request.query_params.get("lng")
+
+        if lat is None and lng is None:
+            return super().list(request, *args, **kwargs)
+
+        try:
+            lat = float(lat)
+            lng = float(lng)
+        except (TypeError, ValueError):
+            return Response(
+                {"detail": "Both lat and lng must be given, as numbers."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            return Response(
+                {"detail": "lat or lng is out of range."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        radius = request.query_params.get("radius_km")
+        if radius is not None:
+            try:
+                radius = float(radius)
+                if radius <= 0:
+                    raise ValueError
+            except ValueError:
+                return Response(
+                    {"detail": "radius_km must be a number above 0."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        nearby = []
+        for job in self.filter_queryset(self.get_queryset()):
+            distance = haversine_km(lat, lng, job.latitude, job.longitude)
+            if radius is None or distance <= radius:
+                job.distance_km = round(distance, 1)
+                nearby.append(job)
+
+        nearby.sort(key=lambda job: job.distance_km)
+        serializer = self.get_serializer(nearby, many=True)
+        return Response(serializer.data)
 
     def perform_create(self, serializer):
         serializer.save(provider=self.request.user)
