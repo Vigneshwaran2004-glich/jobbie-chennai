@@ -5,11 +5,15 @@ from .views import (
     ApplicationDecisionView,
     ApplyToJobView,
     CategoryListView,
+    CompleteJobView,
     JobApplicationsView,
     JobDetailView,
     JobListCreateView,
+    MarkPaidView,
     MyApplicationsView,
     MyJobsView,
+    StartJobView,
+    WithdrawApplicationView,
 )
 
 urlpatterns = [
@@ -19,6 +23,8 @@ urlpatterns = [
     path("jobs/<int:pk>/", JobDetailView.as_view(), name="job-detail"),
     path("jobs/<int:pk>/apply/", ApplyToJobView.as_view(), name="job-apply"),
     path("jobs/<int:pk>/applications/", JobApplicationsView.as_view(), name="job-applications"),
+    path("jobs/<int:pk>/start/", StartJobView.as_view(), name="job-start"),
+    path("jobs/<int:pk>/complete/", CompleteJobView.as_view(), name="job-complete"),
     path("applications/mine/", MyApplicationsView.as_view(), name="my-applications"),
     path(
         "applications/<int:pk>/accept/",
@@ -30,4 +36,6 @@ urlpatterns = [
         ApplicationDecisionView.as_view(decision=Application.Status.REJECTED),
         name="application-reject",
     ),
+    path("applications/<int:pk>/withdraw/", WithdrawApplicationView.as_view(), name="application-withdraw"),
+    path("applications/<int:pk>/mark-paid/", MarkPaidView.as_view(), name="application-mark-paid"),
 ]

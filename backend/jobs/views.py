@@ -192,3 +192,120 @@ class ApplicationDecisionView(APIView):
                 application.save()
 
         return Response(ApplicationSerializer(application).data)
+    
+class WithdrawApplicationView(APIView):
+        permission_classes = [IsWorker]
+
+        def post(self, request, pk):
+         with transaction.atomic():
+            application = get_object_or_404(Application, pk=pk, worker=request.user)
+            job = Job.objects.select_for_update().get(pk=application.job_id)
+
+            if application.status not in (
+                Application.Status.PENDING,
+                Application.Status.ACCEPTED,
+            ):
+                return Response(
+                    {"detail": "This application can no longer be withdrawn."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if job.status not in (Job.Status.OPEN, Job.Status.FILLED):
+                return Response(
+                    {"detail": "You cannot withdraw once the job has started."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            application.status = Application.Status.WITHDRAWN
+            application.save()
+
+            accepted = job.applications.filter(
+                status=Application.Status.ACCEPTED
+            ).count()
+            if job.status == Job.Status.FILLED and accepted < job.workers_needed:
+                job.status = Job.Status.OPEN
+                job.save()
+
+            return Response(ApplicationSerializer(application).data)
+
+
+class StartJobView(APIView):
+    permission_classes = [IsProvider]
+
+    def post(self, request, pk):
+        with transaction.atomic():
+            job = get_object_or_404(
+                Job.objects.select_for_update(), pk=pk, provider=request.user
+            )
+
+            if job.status not in (Job.Status.OPEN, Job.Status.FILLED):
+                return Response(
+                    {"detail": "Only an open or filled job can be started."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if job.date > timezone.localdate():
+                return Response(
+                    {"detail": "You can only start a job on its scheduled date."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            accepted = job.applications.filter(
+                status=Application.Status.ACCEPTED
+            ).count()
+            if accepted == 0:
+                return Response(
+                    {"detail": "Accept at least one worker before starting the job."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            job.applications.filter(status=Application.Status.PENDING).update(
+                status=Application.Status.REJECTED
+            )
+            job.status = Job.Status.IN_PROGRESS
+            job.save()
+
+        return Response(JobSerializer(job).data)
+
+
+class CompleteJobView(APIView):
+    permission_classes = [IsProvider]
+
+    def post(self, request, pk):
+        job = get_object_or_404(Job, pk=pk, provider=request.user)
+
+        if job.status != Job.Status.IN_PROGRESS:
+            return Response(
+                {"detail": "Only a job in progress can be completed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        job.status = Job.Status.COMPLETED
+        job.save()
+        return Response(JobSerializer(job).data)
+
+
+class MarkPaidView(APIView):
+    permission_classes = [IsProvider]
+
+    def post(self, request, pk):
+        application = get_object_or_404(
+            Application.objects.select_related("job"),
+            pk=pk,
+            job__provider=request.user,
+        )
+
+        if (
+            application.status != Application.Status.ACCEPTED
+            or application.job.status != Job.Status.COMPLETED
+        ):
+            return Response(
+                {"detail": "Payment can only be confirmed for an accepted worker on a completed job."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if application.is_paid:
+            return Response(
+                {"detail": "This worker is already marked as paid."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        application.is_paid = True
+        application.save()
+        return Response(ApplicationSerializer(application).data)
