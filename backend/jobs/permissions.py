@@ -20,3 +20,9 @@ class IsJobOwnerOrReadOnly(permissions.BasePermission):
         if request.method in permissions.SAFE_METHODS:
             return True
         return obj.provider == request.user
+    
+class IsVerified(permissions.BasePermission):
+    message = "Your profile must be verified before you can do this."
+
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.is_verified

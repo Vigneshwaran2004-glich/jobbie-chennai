@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Application, Category, Job, Report, Review
-from .permissions import IsJobOwnerOrReadOnly, IsProvider, IsWorker
+from .permissions import IsJobOwnerOrReadOnly, IsProvider, IsVerified, IsWorker
 from .serializers import (
     ApplicationSerializer,
     CategorySerializer,
@@ -32,7 +32,7 @@ class JobListCreateView(generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == "POST":
-            return [IsProvider()]
+            return [IsProvider(), IsVerified()]
         return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
@@ -114,7 +114,7 @@ class JobDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class ApplyToJobView(APIView):
-    permission_classes = [IsWorker]
+    permission_classes = [IsWorker, IsVerified]
 
     def post(self, request, pk):
         job = get_object_or_404(Job, pk=pk)
