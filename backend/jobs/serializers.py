@@ -2,7 +2,7 @@ from django.db.models import Avg
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Application, Category, Job, Review
+from .models import Application, Category, Job, Report, Review
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -98,3 +98,20 @@ class ReviewSerializer(serializers.ModelSerializer):
             "id", "job", "reviewer", "reviewer_name", "reviewee",
             "reviewee_name", "created_at",
         ]
+
+class ReportSerializer(serializers.ModelSerializer):
+    reported_user_name = serializers.CharField(source="reported_user.username", read_only=True)
+
+    class Meta:
+        model = Report
+        fields = [
+            "id", "job", "reporter", "reported_user", "reported_user_name",
+            "reason", "details", "status", "created_at",
+        ]
+        read_only_fields = [
+            "id", "reporter", "reported_user_name", "status", "created_at",
+        ]
+        extra_kwargs = {
+            "job": {"required": True, "allow_null": False},
+            "reason": {"min_length": 3},
+        }

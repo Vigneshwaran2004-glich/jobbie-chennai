@@ -7,12 +7,13 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Application, Category, Job, Review
+from .models import Application, Category, Job, Report, Review
 from .permissions import IsJobOwnerOrReadOnly, IsProvider, IsWorker
 from .serializers import (
     ApplicationSerializer,
     CategorySerializer,
     JobSerializer,
+    ReportSerializer,
     ReviewSerializer,
 )
 from .utils import haversine_km
@@ -396,3 +397,42 @@ class UserReviewsView(APIView):
                 "reviews": ReviewSerializer(reviews, many=True).data,
             }
         )
+    
+class CreateReportView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = ReportSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        job = serializer.validated_data["job"]
+        reported = serializer.validated_data["reported_user"]
+        user = request.user
+
+        if reported == user:
+            return Response(
+                {"detail": "You cannot report yourself."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        participant_ids = set(job.applications.values_list("worker_id", flat=True))
+        participant_ids.add(job.provider_id)
+        if user.id not in participant_ids or reported.id not in participant_ids:
+            return Response(
+                {"detail": "You can only report someone you shared this job with."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if Report.objects.filter(
+            reporter=user,
+            reported_user=reported,
+            job=job,
+            status=Report.Status.NEW,
+        ).exists():
+            return Response(
+                {"detail": "You already reported this person for this job. It is being reviewed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer.save(reporter=user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
