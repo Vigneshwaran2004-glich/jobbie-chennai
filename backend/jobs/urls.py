@@ -6,6 +6,7 @@ from .views import (
     ApplyToJobView,
     CategoryListView,
     CompleteJobView,
+    CreateReviewView,
     JobApplicationsView,
     JobDetailView,
     JobListCreateView,
@@ -13,6 +14,7 @@ from .views import (
     MyApplicationsView,
     MyJobsView,
     StartJobView,
+    UserReviewsView,
     WithdrawApplicationView,
 )
 
@@ -25,6 +27,7 @@ urlpatterns = [
     path("jobs/<int:pk>/applications/", JobApplicationsView.as_view(), name="job-applications"),
     path("jobs/<int:pk>/start/", StartJobView.as_view(), name="job-start"),
     path("jobs/<int:pk>/complete/", CompleteJobView.as_view(), name="job-complete"),
+    path("jobs/<int:pk>/reviews/", CreateReviewView.as_view(), name="job-review"),
     path("applications/mine/", MyApplicationsView.as_view(), name="my-applications"),
     path(
         "applications/<int:pk>/accept/",
@@ -38,4 +41,5 @@ urlpatterns = [
     ),
     path("applications/<int:pk>/withdraw/", WithdrawApplicationView.as_view(), name="application-withdraw"),
     path("applications/<int:pk>/mark-paid/", MarkPaidView.as_view(), name="application-mark-paid"),
+    path("users/<int:pk>/reviews/", UserReviewsView.as_view(), name="user-reviews"),
 ]

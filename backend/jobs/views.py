@@ -1,14 +1,24 @@
+from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Avg, Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Application, Category, Job
+from .models import Application, Category, Job, Review
 from .permissions import IsJobOwnerOrReadOnly, IsProvider, IsWorker
-from .serializers import ApplicationSerializer, CategorySerializer, JobSerializer
+from .serializers import (
+    ApplicationSerializer,
+    CategorySerializer,
+    JobSerializer,
+    ReviewSerializer,
+)
 from .utils import haversine_km
+
+User = get_user_model()
+
 
 class CategoryListView(generics.ListAPIView):
     queryset = Category.objects.all()
@@ -35,7 +45,7 @@ class JobListCreateView(generics.ListCreateAPIView):
             queryset = queryset.filter(category_id=category)
 
         return queryset.order_by("date", "start_time")
-    
+
     def list(self, request, *args, **kwargs):
         lat = request.query_params.get("lat")
         lng = request.query_params.get("lng")
@@ -100,6 +110,7 @@ class JobDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Job.objects.select_related("provider", "category")
     serializer_class = JobSerializer
     permission_classes = [permissions.IsAuthenticated, IsJobOwnerOrReadOnly]
+
 
 class ApplyToJobView(APIView):
     permission_classes = [IsWorker]
@@ -192,12 +203,13 @@ class ApplicationDecisionView(APIView):
                 application.save()
 
         return Response(ApplicationSerializer(application).data)
-    
-class WithdrawApplicationView(APIView):
-        permission_classes = [IsWorker]
 
-        def post(self, request, pk):
-         with transaction.atomic():
+
+class WithdrawApplicationView(APIView):
+    permission_classes = [IsWorker]
+
+    def post(self, request, pk):
+        with transaction.atomic():
             application = get_object_or_404(Application, pk=pk, worker=request.user)
             job = Job.objects.select_for_update().get(pk=application.job_id)
 
@@ -225,7 +237,7 @@ class WithdrawApplicationView(APIView):
                 job.status = Job.Status.OPEN
                 job.save()
 
-            return Response(ApplicationSerializer(application).data)
+        return Response(ApplicationSerializer(application).data)
 
 
 class StartJobView(APIView):
@@ -309,3 +321,78 @@ class MarkPaidView(APIView):
         application.is_paid = True
         application.save()
         return Response(ApplicationSerializer(application).data)
+
+
+class CreateReviewView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        job = get_object_or_404(Job, pk=pk)
+        user = request.user
+
+        if job.status != Job.Status.COMPLETED:
+            return Response(
+                {"detail": "You can only review after the job is completed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        accepted_worker_ids = set(
+            job.applications.filter(status=Application.Status.ACCEPTED)
+            .values_list("worker_id", flat=True)
+        )
+
+        if user == job.provider:
+            try:
+                reviewee_id = int(request.data.get("reviewee"))
+            except (TypeError, ValueError):
+                return Response(
+                    {"detail": "Send the id of the worker you are reviewing as 'reviewee'."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if reviewee_id not in accepted_worker_ids:
+                return Response(
+                    {"detail": "You can only review a worker who worked on this job."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            reviewee = User.objects.get(pk=reviewee_id)
+        elif user.id in accepted_worker_ids:
+            reviewee = job.provider
+        else:
+            return Response(
+                {"detail": "Only people who took part in this job can review it."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = ReviewSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        if Review.objects.filter(job=job, reviewer=user, reviewee=reviewee).exists():
+            return Response(
+                {"detail": "You have already reviewed this person for this job."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer.save(job=job, reviewer=user, reviewee=reviewee)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class UserReviewsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        user = get_object_or_404(User, pk=pk)
+        reviews = (
+            Review.objects.filter(reviewee=user)
+            .select_related("reviewer", "reviewee")
+            .order_by("-created_at")
+        )
+        summary = reviews.aggregate(average=Avg("rating"), count=Count("id"))
+        average = summary["average"]
+        return Response(
+            {
+                "user": user.username,
+                "average_rating": round(average, 1) if average is not None else None,
+                "review_count": summary["count"],
+                "reviews": ReviewSerializer(reviews, many=True).data,
+            }
+        )

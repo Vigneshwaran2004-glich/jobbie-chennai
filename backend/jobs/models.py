@@ -88,7 +88,8 @@ class Review(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["job", "reviewer"], name="one_review_per_reviewer_per_job"
+                fields=["job", "reviewer", "reviewee"],
+                name="one_review_per_pair_per_job",
             )
         ]
 
