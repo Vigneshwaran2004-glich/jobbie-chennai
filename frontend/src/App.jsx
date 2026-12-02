@@ -1,11 +1,14 @@
 import { Link, Route, Routes } from 'react-router-dom'
 import './explore.css'
 import './detail.css'
+import './post.css'
 import Header from './components/Header.jsx'
 import PageLayout from './components/PageLayout.jsx'
 import Explore from './pages/Explore.jsx'
 import JobDetail from './pages/JobDetail.jsx'
 import Login from './pages/Login.jsx'
+import MyJobs from './pages/MyJobs.jsx'
+import PostJob from './pages/PostJob.jsx'
 import Register from './pages/Register.jsx'
 
 function ComingSoon() {
@@ -27,6 +30,8 @@ export default function App() {
           <Route path="/" element={<Explore />} />
           <Route path="/jobs" element={<Explore />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
+          <Route path="/post" element={<PostJob />} />
+          <Route path="/my-jobs" element={<MyJobs />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="*" element={<ComingSoon />} />

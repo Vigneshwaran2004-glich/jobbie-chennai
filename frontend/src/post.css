@@ -1,0 +1,88 @@
+/* ---------- Post a job ---------- */
+
+.post { display: grid; gap: 24px; max-width: 1120px; margin: 0 auto; }
+.post-head { display: grid; gap: 8px; }
+.post-head h1 { font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 700; }
+
+.post-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.post-fields, .post-location { display: grid; gap: 18px; align-content: start; }
+.post-location h2 { font-size: 1.3rem; font-weight: 700; }
+.post-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
+
+.post-submit { display: grid; gap: 12px; max-width: 420px; }
+
+.field-error { color: var(--signal); font-size: 0.88rem; }
+
+.picker { display: grid; gap: 12px; }
+.picker .search-pill { max-width: none; box-shadow: none; }
+
+.picker-map {
+  height: clamp(300px, 52vw, 460px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.drop-pin { color: var(--ink); line-height: 0; }
+.drop-pin svg { fill: var(--ink); stroke: var(--paper); cursor: grab; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35)); }
+
+select.input { appearance: auto; }
+
+@media (min-width: 960px) {
+  .post-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+  .post-location { position: sticky; top: 96px; align-self: start; }
+  .post-submit { grid-column: 1 / -1; }
+}
+
+/* ---------- My jobs ---------- */
+
+.my-jobs { display: grid; gap: 28px; max-width: 960px; margin: 0 auto; }
+
+.my-jobs-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.my-jobs-head h1 { font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 700; }
+.my-jobs-head .btn { gap: 8px; }
+
+.section-title { margin-bottom: 12px; font-size: 1.2rem; font-weight: 700; }
+
+.my-job-list { display: grid; gap: 12px; }
+
+.my-job {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  transition: border-color 0.15s;
+}
+
+.my-job:hover { border-color: var(--ink); }
+
+.my-job-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.my-job h3 { font-family: var(--font-body); font-size: 1.1rem; font-weight: 700; letter-spacing: 0; }
+.my-job h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.my-job-cat { color: var(--ink-soft); font-size: 0.9rem; }
+
+.my-job-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--ink-soft); font-size: 0.92rem; }
+.my-job-meta span { display: inline-flex; align-items: center; gap: 6px; }
+
+.my-job-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.my-job-foot strong { font-size: 1.1rem; }
+
+.badge-wait { padding: 4px 10px; border-radius: 999px; background: #FFF5DA; font-size: 0.88rem; font-weight: 700; }
+
+.status-chip {
+  flex: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--mist);
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.status-chip.tone-open { background: #E3F3F4; color: #0A5760; }
+.status-chip.tone-filled { background: #FFF5DA; color: #7A5600; }
+.status-chip.tone-progress { background: var(--ink); color: var(--paper); }
+.status-chip.tone-done { background: var(--mist); color: var(--ink); }
+.status-chip.tone-cancelled { background: #FDECEC; color: #8F2323; }

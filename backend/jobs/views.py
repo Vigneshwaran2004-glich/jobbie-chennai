@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, permissions, status
@@ -105,6 +105,18 @@ class MyJobsView(generics.ListAPIView):
         return (
             Job.objects.filter(provider=self.request.user)
             .select_related("provider", "category")
+            .annotate(
+                pending_count=Count(
+                    "applications",
+                    filter=Q(applications__status=Application.Status.PENDING),
+                    distinct=True,
+                ),
+                accepted_count=Count(
+                    "applications",
+                    filter=Q(applications__status=Application.Status.ACCEPTED),
+                    distinct=True,
+                ),
+            )
             .order_by("-created_at")
         )
 

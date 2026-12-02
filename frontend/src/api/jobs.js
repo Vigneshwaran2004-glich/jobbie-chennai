@@ -32,3 +32,13 @@ export async function applyToJob(id, message) {
   const { data } = await api.post(`/jobs/${id}/apply/`, message ? { message } : {})
   return data
 }
+
+export async function fetchMyJobs() {
+  const { data } = await api.get('/jobs/mine/')
+  return data
+}
+
+export async function createJob(payload) {
+  const { data } = await api.post('/jobs/', payload)
+  return data
+}
