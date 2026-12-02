@@ -60,7 +60,14 @@ export default function ApplyCard({ job, user, authLoading }) {
         </>
       )
     }
-    if (isOwner) return <p className="notice">This is your job.</p>
+      if (isOwner) {
+      return (
+        <>
+          <p className="notice">This is your job.</p>
+          <Link to={`/my-jobs/${job.id}`} className="btn btn-ink apply-btn">Manage this job</Link>
+        </>
+      )
+    }
     if (!isWorker) return <p className="notice">Only worker accounts can apply for jobs.</p>
     if (application === undefined) return <p className="hint">Checking your application…</p>
     if (application) {

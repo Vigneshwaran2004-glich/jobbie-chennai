@@ -6,6 +6,7 @@ from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.exceptions import ValidationError
 
 from .models import Application, Category, Job, Report, Review
 from .permissions import IsJobOwnerOrReadOnly, IsProvider, IsVerified, IsWorker
@@ -121,10 +122,16 @@ class MyJobsView(generics.ListAPIView):
         )
 
 
-class JobDetailView(generics.RetrieveUpdateDestroyAPIView):
+class JobDetailView(generics.RetrieveUpdateAPIView):
     queryset = Job.objects.select_related("provider", "category")
     serializer_class = JobSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsJobOwnerOrReadOnly]
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def perform_update(self, serializer):
+        if serializer.instance.status != Job.Status.OPEN:
+            raise ValidationError({"detail": "Only open jobs can be edited."})
+        serializer.save()
 
 
 class ApplyToJobView(APIView):
@@ -450,3 +457,26 @@ class CreateReportView(APIView):
 
         serializer.save(reporter=user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+    
+class CancelJobView(APIView):
+    permission_classes = [IsProvider]
+
+    def post(self, request, pk):
+        with transaction.atomic():
+            job = get_object_or_404(
+                Job.objects.select_for_update(), pk=pk, provider=request.user
+            )
+
+            if job.status not in (Job.Status.OPEN, Job.Status.FILLED):
+                return Response(
+                    {"detail": "Only an open or filled job can be cancelled."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            job.applications.filter(status=Application.Status.PENDING).update(
+                status=Application.Status.REJECTED
+            )
+            job.status = Job.Status.CANCELLED
+            job.save()
+
+        return Response(JobSerializer(job).data)

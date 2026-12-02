@@ -86,3 +86,63 @@ select.input { appearance: auto; }
 .status-chip.tone-progress { background: var(--ink); color: var(--paper); }
 .status-chip.tone-done { background: var(--mist); color: var(--ink); }
 .status-chip.tone-cancelled { background: #FDECEC; color: #8F2323; }
+
+/* ---------- Manage a job ---------- */
+
+.manage { display: grid; gap: 24px; max-width: 960px; margin: 0 auto; }
+.manage.is-loading .applicant-list { opacity: 0.6; }
+
+.manage-head { display: grid; gap: 8px; }
+.manage-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.manage-title h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); font-weight: 700; }
+.manage-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; color: var(--ink-soft); }
+.manage-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.manage-meta strong { color: var(--ink); }
+.manage-head .hint a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.manage-actions { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 18px; }
+.manage-actions-row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.btn-danger { border-color: var(--signal); color: var(--signal); background: var(--paper); }
+.btn-danger:hover:not(:disabled) { background: var(--signal); border-color: var(--signal); color: var(--paper); }
+
+.applicant-list { display: grid; gap: 14px; transition: opacity 0.2s; }
+
+.applicant {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+}
+
+.applicant-top { display: flex; align-items: center; gap: 14px; }
+.applicant-id { flex: 1; min-width: 0; }
+.applicant-id h3 { font-family: var(--font-body); font-size: 1.1rem; font-weight: 700; letter-spacing: 0; }
+.applicant-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-soft); font-size: 0.9rem; }
+
+.applicant-message {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--ink);
+  border-radius: 0 10px 10px 0;
+  background: var(--mist);
+  color: var(--ink-soft);
+}
+
+.applicant-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.applicant-actions .btn { gap: 8px; }
+
+.paid-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #E3F3F4;
+  color: #0A5760;
+  font-weight: 700;
+}
+
+a.badge-wait:hover { text-decoration: underline; text-underline-offset: 3px; }

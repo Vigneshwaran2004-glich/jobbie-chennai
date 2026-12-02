@@ -42,3 +42,33 @@ export async function createJob(payload) {
   const { data } = await api.post('/jobs/', payload)
   return data
 }
+
+export async function fetchJobApplications(id) {
+  const { data } = await api.get(`/jobs/${id}/applications/`)
+  return data
+}
+
+export async function decideApplication(applicationId, decision) {
+  const { data } = await api.post(`/applications/${applicationId}/${decision}/`)
+  return data
+}
+
+export async function startJob(id) {
+  const { data } = await api.post(`/jobs/${id}/start/`)
+  return data
+}
+
+export async function completeJob(id) {
+  const { data } = await api.post(`/jobs/${id}/complete/`)
+  return data
+}
+
+export async function cancelJob(id) {
+  const { data } = await api.post(`/jobs/${id}/cancel/`)
+  return data
+}
+
+export async function markPaid(applicationId) {
+  const { data } = await api.post(`/applications/${applicationId}/mark-paid/`)
+  return data
+}

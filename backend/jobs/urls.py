@@ -4,6 +4,7 @@ from .models import Application
 from .views import (
     ApplicationDecisionView,
     ApplyToJobView,
+    CancelJobView,
     CategoryListView,
     CompleteJobView,
     CreateReportView,
@@ -28,6 +29,7 @@ urlpatterns = [
     path("jobs/<int:pk>/applications/", JobApplicationsView.as_view(), name="job-applications"),
     path("jobs/<int:pk>/start/", StartJobView.as_view(), name="job-start"),
     path("jobs/<int:pk>/complete/", CompleteJobView.as_view(), name="job-complete"),
+    path("jobs/<int:pk>/cancel/", CancelJobView.as_view(), name="job-cancel"),
     path("jobs/<int:pk>/reviews/", CreateReviewView.as_view(), name="job-review"),
     path("applications/mine/", MyApplicationsView.as_view(), name="my-applications"),
     path(

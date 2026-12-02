@@ -15,7 +15,7 @@ function JobRow({ job }) {
     <li className="my-job">
       <div className="my-job-top">
         <div>
-          <h3><Link to={`/jobs/${job.id}`}>{job.title}</Link></h3>
+          <h3><Link to={`/my-jobs/${job.id}`}>{job.title}</Link></h3>
           <p className="my-job-cat">{job.category_name}</p>
         </div>
         <span className={`status-chip tone-${status.tone}`}>{status.label}</span>
@@ -30,9 +30,9 @@ function JobRow({ job }) {
       <div className="my-job-foot">
         <strong>{formatPay(job.pay_amount)}</strong>
         {job.pending_count > 0 && (
-          <span className="badge-wait">
+           <Link to={`/my-jobs/${job.id}`} className="badge-wait">
             {job.pending_count} {job.pending_count === 1 ? 'application' : 'applications'} waiting
-          </span>
+          </Link>
         )}
       </div>
     </li>
