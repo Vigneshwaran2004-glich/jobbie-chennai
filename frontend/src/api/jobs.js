@@ -72,3 +72,8 @@ export async function markPaid(applicationId) {
   const { data } = await api.post(`/applications/${applicationId}/mark-paid/`)
   return data
 }
+
+export async function withdrawApplication(applicationId) {
+  const { data } = await api.post(`/applications/${applicationId}/withdraw/`)
+  return data
+}

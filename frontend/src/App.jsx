@@ -8,6 +8,7 @@ import Explore from './pages/Explore.jsx'
 import JobDetail from './pages/JobDetail.jsx'
 import Login from './pages/Login.jsx'
 import ManageJob from './pages/ManageJob.jsx'
+import MyApplications from './pages/MyApplications.jsx'
 import MyJobs from './pages/MyJobs.jsx'
 import PostJob from './pages/PostJob.jsx'
 import Register from './pages/Register.jsx'
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/post" element={<PostJob />} />
           <Route path="/my-jobs" element={<MyJobs />} />
           <Route path="/my-jobs/:id" element={<ManageJob />} />
+          <Route path="/my-applications" element={<MyApplications />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="*" element={<ComingSoon />} />
