@@ -3,6 +3,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .models import Application, Category, Job, Report, Review
+from .privacy import exact_job_ids
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -13,13 +14,15 @@ class CategorySerializer(serializers.ModelSerializer):
 
 class JobSerializer(serializers.ModelSerializer):
     provider_name = serializers.CharField(source="provider.username", read_only=True)
+    provider_verified = serializers.BooleanField(source="provider.is_verified", read_only=True)
     category_name = serializers.CharField(source="category.name", read_only=True)
     distance_km = serializers.SerializerMethodField()
 
     class Meta:
         model = Job
         fields = [
-            "id", "provider", "provider_name", "category", "category_name",
+            "id", "provider", "provider_name", "provider_verified",
+            "category", "category_name",
             "title", "description", "pay_amount", "date", "start_time", "end_time",
             "address_text", "latitude", "longitude", "workers_needed",
             "status", "distance_km", "created_at",
@@ -28,6 +31,28 @@ class JobSerializer(serializers.ModelSerializer):
 
     def get_distance_km(self, obj):
         return getattr(obj, "distance_km", None)
+
+    def _exact_ids(self):
+        request = self.context.get("request")
+        if request is None:
+            return None
+        cached = getattr(request, "_exact_job_ids", None)
+        if cached is None:
+            cached = exact_job_ids(request.user)
+            request._exact_job_ids = cached
+        return cached
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        exact_ids = self._exact_ids()
+        if exact_ids is None or instance.id in exact_ids:
+            data["location_is_approximate"] = False
+        else:
+            data["address_text"] = ""
+            data["latitude"] = round(instance.latitude, 2)
+            data["longitude"] = round(instance.longitude, 2)
+            data["location_is_approximate"] = True
+        return data
 
     def validate_date(self, value):
         if value < timezone.localdate():
@@ -98,6 +123,7 @@ class ReviewSerializer(serializers.ModelSerializer):
             "id", "job", "reviewer", "reviewer_name", "reviewee",
             "reviewee_name", "created_at",
         ]
+
 
 class ReportSerializer(serializers.ModelSerializer):
     reported_user_name = serializers.CharField(source="reported_user.username", read_only=True)

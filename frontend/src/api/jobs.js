@@ -1,0 +1,34 @@
+import { api } from './client.js'
+
+export async function fetchCategories() {
+  const { data } = await api.get('/categories/')
+  return data
+}
+
+export async function fetchJobs({ lat, lng, radiusKm, category }) {
+  const params = { lat, lng }
+  if (radiusKm) params.radius_km = radiusKm
+  if (category) params.category = category
+  const { data } = await api.get('/jobs/', { params })
+  return data
+}
+
+export async function fetchJob(id) {
+  const { data } = await api.get(`/jobs/${id}/`)
+  return data
+}
+
+export async function fetchUserReviews(userId) {
+  const { data } = await api.get(`/users/${userId}/reviews/`)
+  return data
+}
+
+export async function fetchMyApplications() {
+  const { data } = await api.get('/applications/mine/')
+  return data
+}
+
+export async function applyToJob(id, message) {
+  const { data } = await api.post(`/jobs/${id}/apply/`, message ? { message } : {})
+  return data
+}

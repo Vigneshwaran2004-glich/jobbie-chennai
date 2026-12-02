@@ -16,6 +16,7 @@ from .serializers import (
     ReportSerializer,
     ReviewSerializer,
 )
+from .privacy import exact_job_ids
 from .utils import haversine_km
 
 User = get_user_model()
@@ -24,7 +25,7 @@ User = get_user_model()
 class CategoryListView(generics.ListAPIView):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
 
 
 class JobListCreateView(generics.ListCreateAPIView):
@@ -33,8 +34,8 @@ class JobListCreateView(generics.ListCreateAPIView):
     def get_permissions(self):
         if self.request.method == "POST":
             return [IsProvider(), IsVerified()]
-        return [permissions.IsAuthenticated()]
-
+        return [permissions.AllowAny()]
+    
     def get_queryset(self):
         queryset = Job.objects.filter(
             status=Job.Status.OPEN,
@@ -80,12 +81,13 @@ class JobListCreateView(generics.ListCreateAPIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
+        exact_ids = exact_job_ids(request.user)
         nearby = []
         for job in self.filter_queryset(self.get_queryset()):
-            distance = haversine_km(lat, lng, job.latitude, job.longitude)
-            if radius is None or distance <= radius:
-                job.distance_km = round(distance, 1)
-                nearby.append(job)
+            is_exact = job.id in exact_ids
+            job_lat = job.latitude if is_exact else round(job.latitude, 2)
+            job_lng = job.longitude if is_exact else round(job.longitude, 2)
+            distance = haversine_km(lat, lng, job_lat, job_lng)
 
         nearby.sort(key=lambda job: job.distance_km)
         serializer = self.get_serializer(nearby, many=True)
@@ -110,7 +112,7 @@ class MyJobsView(generics.ListAPIView):
 class JobDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Job.objects.select_related("provider", "category")
     serializer_class = JobSerializer
-    permission_classes = [permissions.IsAuthenticated, IsJobOwnerOrReadOnly]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsJobOwnerOrReadOnly]
 
 
 class ApplyToJobView(APIView):
@@ -378,7 +380,7 @@ class CreateReviewView(APIView):
 
 
 class UserReviewsView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
 
     def get(self, request, pk):
         user = get_object_or_404(User, pk=pk)
