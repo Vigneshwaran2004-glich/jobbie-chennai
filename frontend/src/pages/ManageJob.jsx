@@ -8,9 +8,12 @@ import {
   decideApplication,
   fetchJob,
   fetchJobApplications,
+  fetchMyReviews,
   markPaid,
   startJob,
 } from '../api/jobs.js'
+import ReportDialog from '../components/ReportDialog.jsx'
+import ReviewPanel from '../components/ReviewPanel.jsx'
 import { useAuth } from '../context/useAuth.js'
 import { dayLabel, formatDate, formatPay, formatTimeRange } from '../lib/format.js'
 import { applicationStatus, jobStatus } from '../lib/status.js'
@@ -18,9 +21,10 @@ import { applicationStatus, jobStatus } from '../lib/status.js'
 const ORDER = { pending: 0, accepted: 1, rejected: 2, withdrawn: 3 }
 const todayIso = () => new Date().toLocaleDateString('en-CA')
 
-function Applicant({ application, job, locked, onDecide, onPaid }) {
+function Applicant({ application, job, review, locked, onDecide, onPaid, onReport, onReviewed }) {
   const status = applicationStatus(application.status)
   const canAccept = job.status === 'open'
+  const completed = application.status === 'accepted' && job.status === 'completed'
 
   return (
     <li className="applicant">
@@ -50,31 +54,41 @@ function Applicant({ application, job, locked, onDecide, onPaid }) {
         <blockquote className="applicant-message">&ldquo;{application.message}&rdquo;</blockquote>
       )}
 
-      {application.status === 'pending' && (
-        <div className="applicant-actions">
-          <button
-            type="button"
-            className="btn btn-ink btn-small"
-            disabled={locked || !canAccept}
-            onClick={() => onDecide(application, 'accept')}
-          >
-            <Check size={16} aria-hidden="true" /> Accept
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline btn-small"
-            disabled={locked}
-            onClick={() => onDecide(application, 'reject')}
-          >
-            <X size={16} aria-hidden="true" /> Reject
-          </button>
-          {!canAccept && <span className="hint">This job is no longer open for new workers.</span>}
-        </div>
+      {completed && (
+        <ReviewPanel
+          jobId={job.id}
+          revieweeId={application.worker}
+          revieweeName={application.worker_name}
+          review={review}
+          onSaved={onReviewed}
+        />
       )}
 
-      {application.status === 'accepted' && job.status === 'completed' && (
-        <div className="applicant-actions">
-          {application.is_paid ? (
+      <div className="applicant-actions">
+        {application.status === 'pending' && (
+          <>
+            <button
+              type="button"
+              className="btn btn-ink btn-small"
+              disabled={locked || !canAccept}
+              onClick={() => onDecide(application, 'accept')}
+            >
+              <Check size={16} aria-hidden="true" /> Accept
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-small"
+              disabled={locked}
+              onClick={() => onDecide(application, 'reject')}
+            >
+              <X size={16} aria-hidden="true" /> Reject
+            </button>
+            {!canAccept && <span className="hint">This job is no longer open for new workers.</span>}
+          </>
+        )}
+
+        {completed &&
+          (application.is_paid ? (
             <span className="paid-chip">
               <Check size={16} aria-hidden="true" /> Paid
             </span>
@@ -87,9 +101,12 @@ function Applicant({ application, job, locked, onDecide, onPaid }) {
             >
               Mark as paid ({formatPay(job.pay_amount)} in cash)
             </button>
-          )}
-        </div>
-      )}
+          ))}
+
+        <button type="button" className="link-button push-right" onClick={() => onReport(application)}>
+          Report
+        </button>
+      </div>
     </li>
   )
 }
@@ -98,9 +115,10 @@ export default function ManageJob() {
   const { id } = useParams()
   const { user, loading: authLoading } = useAuth()
   const [reloadKey, setReloadKey] = useState(0)
-  const [state, setState] = useState({ key: null, job: null, applications: [], error: '' })
+  const [state, setState] = useState({ key: null, job: null, applications: [], written: [], error: '' })
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
+  const [reportTarget, setReportTarget] = useState(null)
 
   const isProvider = user?.role === 'provider'
   const key = `${id}|${user?.id ?? 'guest'}|${reloadKey}`
@@ -112,14 +130,18 @@ export default function ManageJob() {
 
     async function load() {
       try {
-        const [job, applications] = await Promise.all([fetchJob(id), fetchJobApplications(id)])
-        if (!ignore) setState({ key, job, applications, error: '' })
+        const [job, applications, written] = await Promise.all([
+          fetchJob(id),
+          fetchJobApplications(id),
+          fetchMyReviews().catch(() => []),
+        ])
+        if (!ignore) setState({ key, job, applications, written, error: '' })
       } catch (err) {
         const message =
           err.response?.status === 404
             ? 'This job could not be found among your jobs.'
             : errorMessage(err)
-        if (!ignore) setState({ key, job: null, applications: [], error: message })
+        if (!ignore) setState({ key, job: null, applications: [], written: [], error: message })
       }
     }
 
@@ -129,12 +151,16 @@ export default function ManageJob() {
     }
   }, [isProvider, id, key])
 
+  function reload() {
+    setReloadKey((count) => count + 1)
+  }
+
   async function run(action) {
     setBusy(true)
     setActionError('')
     try {
       await action()
-      setReloadKey((count) => count + 1)
+      reload()
     } catch (err) {
       setActionError(errorMessage(err))
     } finally {
@@ -183,9 +209,10 @@ export default function ManageJob() {
     )
   }
 
-  const { job, applications } = state
+  const { job, applications, written } = state
   if (!job) return <p className="detail-status">Loading job…</p>
 
+  const writtenMap = new Map(written.map((item) => [`${item.job}:${item.reviewee}`, item]))
   const status = jobStatus(job.status)
   const accepted = applications.filter((item) => item.status === 'accepted')
   const sorted = [...applications].sort(
@@ -243,7 +270,7 @@ export default function ManageJob() {
           </div>
           {startHint && <p className="hint">{startHint}</p>}
           {job.status === 'in_progress' && (
-            <p className="hint">When the work is done, mark it completed. Then you can mark each worker as paid.</p>
+            <p className="hint">When the work is done, mark it completed. Then you can mark each worker as paid and rate them.</p>
           )}
         </div>
       )}
@@ -267,14 +294,25 @@ export default function ManageJob() {
                 key={application.id}
                 application={application}
                 job={job}
+                review={writtenMap.get(`${job.id}:${application.worker}`)}
                 locked={busy}
                 onDecide={handleDecide}
                 onPaid={(item) => run(() => markPaid(item.id))}
+                onReport={setReportTarget}
+                onReviewed={reload}
               />
             ))}
           </ul>
         )}
       </div>
+
+      <ReportDialog
+        open={Boolean(reportTarget)}
+        onClose={() => setReportTarget(null)}
+        jobId={job.id}
+        userId={reportTarget?.worker}
+        userName={reportTarget?.worker_name}
+      />
     </section>
   )
 }

@@ -77,3 +77,18 @@ export async function withdrawApplication(applicationId) {
   const { data } = await api.post(`/applications/${applicationId}/withdraw/`)
   return data
 }
+
+export async function fetchMyReviews() {
+  const { data } = await api.get('/reviews/mine/')
+  return data
+}
+
+export async function createReview(jobId, payload) {
+  const { data } = await api.post(`/jobs/${jobId}/reviews/`, payload)
+  return data
+}
+
+export async function createReport(payload) {
+  const { data } = await api.post('/reports/', payload)
+  return data
+}

@@ -4,6 +4,7 @@ import { CalendarDays, Clock, Users } from 'lucide-react'
 import { errorMessage } from '../api/client.js'
 import { applyToJob, fetchMyApplications } from '../api/jobs.js'
 import { dayLabel, formatDate, formatPay, formatTimeRange } from '../lib/format.js'
+import ReportDialog from './ReportDialog.jsx'
 
 const STATUS_TEXT = {
   pending: 'Application sent. The host will review it.',
@@ -19,6 +20,7 @@ export default function ApplyCard({ job, user, authLoading }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [reportOpen, setReportOpen] = useState(false)
 
   useEffect(() => {
     if (!isWorker) return undefined
@@ -60,7 +62,7 @@ export default function ApplyCard({ job, user, authLoading }) {
         </>
       )
     }
-      if (isOwner) {
+    if (isOwner) {
       return (
         <>
           <p className="notice">This is your job.</p>
@@ -72,7 +74,14 @@ export default function ApplyCard({ job, user, authLoading }) {
     if (application === undefined) return <p className="hint">Checking your application…</p>
     if (application) {
       return (
-        <p className={`status status-${application.status}`}>{STATUS_TEXT[application.status]}</p>
+        <>
+          <p className={`status status-${application.status}`}>{STATUS_TEXT[application.status]}</p>
+          <p className="hint center">
+            <button type="button" className="link-button" onClick={() => setReportOpen(true)}>
+              Report this host
+            </button>
+          </p>
+        </>
       )
     }
     if (job.status !== 'open') return <p className="notice">This job is no longer open.</p>
@@ -124,6 +133,16 @@ export default function ApplyCard({ job, user, authLoading }) {
       </ul>
 
       {renderAction()}
+
+      {application && (
+        <ReportDialog
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          jobId={job.id}
+          userId={job.provider}
+          userName={job.provider_name}
+        />
+      )}
     </aside>
   )
 }

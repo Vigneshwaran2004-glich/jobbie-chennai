@@ -15,6 +15,7 @@ from .views import (
     MarkPaidView,
     MyApplicationsView,
     MyJobsView,
+    MyReviewsView,
     StartJobView,
     UserReviewsView,
     WithdrawApplicationView,
@@ -44,6 +45,7 @@ urlpatterns = [
     ),
     path("applications/<int:pk>/withdraw/", WithdrawApplicationView.as_view(), name="application-withdraw"),
     path("applications/<int:pk>/mark-paid/", MarkPaidView.as_view(), name="application-mark-paid"),
+    path("reviews/mine/", MyReviewsView.as_view(), name="my-reviews"),
     path("users/<int:pk>/reviews/", UserReviewsView.as_view(), name="user-reviews"),
     path("reports/", CreateReportView.as_view(), name="report-create"),
 ]

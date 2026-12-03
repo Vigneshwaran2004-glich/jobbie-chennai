@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, Clock, MapPin } from 'lucide-react'
 import { errorMessage } from '../api/client.js'
-import { fetchMyApplications, fetchUserReviews, withdrawApplication } from '../api/jobs.js'
+import {
+  fetchMyApplications,
+  fetchMyReviews,
+  fetchUserReviews,
+  withdrawApplication,
+} from '../api/jobs.js'
+import ReviewPanel from '../components/ReviewPanel.jsx'
 import { useAuth } from '../context/useAuth.js'
 import { jobPhoto } from '../lib/categoryLook.js'
 import { dayLabel, formatDate, formatPay, formatTimeRange } from '../lib/format.js'
@@ -28,7 +34,7 @@ function stage(application) {
   return applicationStatus(application.status)
 }
 
-function ApplicationCard({ application, busy, onWithdraw }) {
+function ApplicationCard({ application, review, busy, onWithdraw, onReviewed }) {
   const job = application.job_detail
   const [photoFailed, setPhotoFailed] = useState(false)
   const photo = jobPhoto(job)
@@ -37,6 +43,7 @@ function ApplicationCard({ application, busy, onWithdraw }) {
   const canWithdraw =
     ['pending', 'accepted'].includes(application.status) && ['open', 'filled'].includes(job.status)
   const accepted = application.status === 'accepted' && job.status !== 'cancelled'
+  const completed = application.status === 'accepted' && job.status === 'completed'
 
   return (
     <li className="app-card">
@@ -73,6 +80,16 @@ function ApplicationCard({ application, busy, onWithdraw }) {
           <p className="hint">The exact location is shared once the host accepts you.</p>
         )}
 
+        {completed && (
+          <ReviewPanel
+            jobId={job.id}
+            revieweeId={job.provider}
+            revieweeName={job.provider_name}
+            review={review}
+            onSaved={onReviewed}
+          />
+        )}
+
         <div className="applicant-actions">
           {canWithdraw && (
             <button
@@ -85,7 +102,7 @@ function ApplicationCard({ application, busy, onWithdraw }) {
             </button>
           )}
           <Link to={`/jobs/${job.id}`} className="plain-link">
-            {accepted ? 'Open job page for route and street view' : 'Open job page'}
+            {accepted && !completed ? 'Open job page for route and street view' : 'Open job page'}
           </Link>
         </div>
       </div>
@@ -93,7 +110,7 @@ function ApplicationCard({ application, busy, onWithdraw }) {
   )
 }
 
-function Section({ title, items, busy, onWithdraw }) {
+function Section({ title, items, busy, reviewFor, onWithdraw, onReviewed }) {
   if (items.length === 0) return null
   return (
     <div>
@@ -103,8 +120,10 @@ function Section({ title, items, busy, onWithdraw }) {
           <ApplicationCard
             key={application.id}
             application={application}
+            review={reviewFor(application)}
             busy={busy}
             onWithdraw={onWithdraw}
+            onReviewed={onReviewed}
           />
         ))}
       </ul>
@@ -115,7 +134,13 @@ function Section({ title, items, busy, onWithdraw }) {
 export default function MyApplications() {
   const { user, loading: authLoading } = useAuth()
   const [reloadKey, setReloadKey] = useState(0)
-  const [state, setState] = useState({ key: null, applications: [], reviews: null, error: '' })
+  const [state, setState] = useState({
+    key: null,
+    applications: [],
+    summary: null,
+    written: [],
+    error: '',
+  })
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
 
@@ -130,13 +155,16 @@ export default function MyApplications() {
 
     async function load() {
       try {
-        const [applications, reviews] = await Promise.all([
+        const [applications, summary, written] = await Promise.all([
           fetchMyApplications(),
           fetchUserReviews(userId).catch(() => null),
+          fetchMyReviews().catch(() => []),
         ])
-        if (!ignore) setState({ key, applications, reviews, error: '' })
+        if (!ignore) setState({ key, applications, summary, written, error: '' })
       } catch (err) {
-        if (!ignore) setState({ key, applications: [], reviews: null, error: errorMessage(err) })
+        if (!ignore) {
+          setState({ key, applications: [], summary: null, written: [], error: errorMessage(err) })
+        }
       }
     }
 
@@ -146,6 +174,10 @@ export default function MyApplications() {
     }
   }, [isWorker, userId, key])
 
+  function reload() {
+    setReloadKey((count) => count + 1)
+  }
+
   async function handleWithdraw(application) {
     const title = application.job_detail.title
     if (!window.confirm(`Withdraw from "${title}"? You cannot apply to this job again.`)) return
@@ -153,7 +185,7 @@ export default function MyApplications() {
     setActionError('')
     try {
       await withdrawApplication(application.id)
-      setReloadKey((count) => count + 1)
+      reload()
     } catch (err) {
       setActionError(errorMessage(err))
     } finally {
@@ -182,7 +214,11 @@ export default function MyApplications() {
     )
   }
 
-  const { applications, reviews } = state
+  const { applications, summary, written } = state
+  const writtenMap = new Map(written.map((item) => [`${item.job}:${item.reviewee}`, item]))
+  const reviewFor = (application) =>
+    writtenMap.get(`${application.job_detail.id}:${application.job_detail.provider}`)
+
   const isActive = (a) =>
     a.status === 'pending' || (a.status === 'accepted' && LIVE.includes(a.job_detail.status))
   const isFinished = (a) => a.status === 'accepted' && a.job_detail.status === 'completed'
@@ -194,7 +230,7 @@ export default function MyApplications() {
   const earned = applications
     .filter((a) => a.status === 'accepted' && a.is_paid)
     .reduce((sum, a) => sum + a.job_detail.pay_amount, 0)
-  const rating = reviews?.review_count ? `${reviews.average_rating} ★` : 'No reviews yet'
+  const rating = summary?.review_count ? `${summary.average_rating} ★` : 'No reviews yet'
 
   return (
     <section className="my-jobs">
@@ -225,9 +261,9 @@ export default function MyApplications() {
         </div>
       )}
 
-      <Section title="Active" items={active} busy={busy} onWithdraw={handleWithdraw} />
-      <Section title="Finished" items={finished} busy={busy} onWithdraw={handleWithdraw} />
-      <Section title="Closed" items={closed} busy={busy} onWithdraw={handleWithdraw} />
+      <Section title="Active" items={active} busy={busy} reviewFor={reviewFor} onWithdraw={handleWithdraw} onReviewed={reload} />
+      <Section title="Finished" items={finished} busy={busy} reviewFor={reviewFor} onWithdraw={handleWithdraw} onReviewed={reload} />
+      <Section title="Closed" items={closed} busy={busy} reviewFor={reviewFor} onWithdraw={handleWithdraw} onReviewed={reload} />
     </section>
   )
 }

@@ -480,3 +480,14 @@ class CancelJobView(APIView):
             job.save()
 
         return Response(JobSerializer(job).data)
+    
+class MyReviewsView(generics.ListAPIView):
+    serializer_class = ReviewSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            Review.objects.filter(reviewer=self.request.user)
+            .select_related("reviewer", "reviewee")
+            .order_by("-created_at")
+        )

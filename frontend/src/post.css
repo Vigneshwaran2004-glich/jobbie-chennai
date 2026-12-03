@@ -198,3 +198,53 @@ a.badge-wait:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 760px) {
   .app-card { grid-template-columns: 140px minmax(0, 1fr); padding: 16px; }
 }
+
+/* ---------- Reviews and reports ---------- */
+
+.star-rating { display: flex; gap: 4px; margin: 0; padding: 0; border: 0; }
+
+.star { position: relative; display: inline-grid; border-radius: 6px; line-height: 0; cursor: pointer; }
+.star input { position: absolute; opacity: 0; pointer-events: none; }
+.star svg { fill: none; stroke: var(--ink); transition: fill 0.12s; }
+.star.is-on svg { fill: var(--marigold); }
+.star:has(input:focus-visible) { outline: 3px solid var(--lagoon); outline-offset: 3px; }
+
+.review-form {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--mist);
+}
+
+.review-q { font-weight: 700; }
+.reviewed { color: var(--ink-soft); }
+.reviewed strong { color: var(--ink); }
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-button:hover { color: var(--signal); }
+.push-right { margin-left: auto; }
+
+.report-dialog {
+  width: min(480px, 94vw);
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+}
+
+.report-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.report-form { display: grid; gap: 16px; padding: 24px; }
+.report-form h2 { font-size: 1.4rem; font-weight: 700; }
