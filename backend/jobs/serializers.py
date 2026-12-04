@@ -73,11 +73,13 @@ class JobSerializer(serializers.ModelSerializer):
         exact_ids = self._exact_ids()
         if exact_ids is None or instance.id in exact_ids:
             data["location_is_approximate"] = False
+            data["provider_phone"] = instance.provider.phone
         else:
             data["address_text"] = ""
             data["latitude"] = round(instance.latitude, 2)
             data["longitude"] = round(instance.longitude, 2)
             data["location_is_approximate"] = True
+            data["provider_phone"] = ""
         return data
 
     def validate_date(self, value):
@@ -133,6 +135,20 @@ class ApplicationSerializer(serializers.ModelSerializer):
     def get_worker_rating(self, obj):
         average = obj.worker.reviews_received.aggregate(avg=Avg("rating"))["avg"]
         return round(average, 1) if average is not None else None
+    
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        job = instance.job
+        visible = (
+            request is not None
+            and request.user.is_authenticated
+            and request.user.id == job.provider_id
+            and instance.status == Application.Status.ACCEPTED
+            and job.status != Job.Status.CANCELLED
+        )
+        data["worker_phone"] = instance.worker.phone if visible else ""
+        return data
 
 
 class ReviewSerializer(serializers.ModelSerializer):

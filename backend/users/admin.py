@@ -11,10 +11,11 @@ class CustomUserAdmin(UserAdmin):
             "fields": (
                 "role", "phone", "area", "bio", "latitude", "longitude",
                 "is_verified", "verification_note", "verification_requested_at",
+                "terms_accepted_at",
             ),
         }),
     )
-    readonly_fields = ("verification_requested_at",)
+    readonly_fields = ("verification_requested_at", "terms_accepted_at")
     list_display = ("username", "email", "role", "is_verified", "verification_requested_at")
     list_filter = ("role", "is_verified")
     actions = ["verify_selected"]

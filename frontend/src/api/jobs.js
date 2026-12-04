@@ -103,3 +103,8 @@ export async function uploadJobPhoto(jobId, file) {
 export async function deleteJobPhoto(jobId, photoId) {
   await api.delete(`/jobs/${jobId}/photos/${photoId}/`)
 }
+
+export async function updateJob(id, payload) {
+  const { data } = await api.patch(`/jobs/${id}/`, payload)
+  return data
+}

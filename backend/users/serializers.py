@@ -1,6 +1,7 @@
 import re
 
 from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import User
@@ -17,11 +18,12 @@ def clean_phone(value):
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, validators=[validate_password])
+    accept_terms = serializers.BooleanField(write_only=True)
 
     class Meta:
         model = User
         fields = [
-            "id", "username", "email", "password",
+            "id", "username", "email", "password", "accept_terms",
             "role", "phone", "area", "bio", "latitude", "longitude",
         ]
         extra_kwargs = {"email": {"required": True}}
@@ -29,10 +31,19 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate_phone(self, value):
         return clean_phone(value)
 
+    def validate_accept_terms(self, value):
+        if value is not True:
+            raise serializers.ValidationError(
+                "You must be 18 or older and accept the Terms and Privacy Policy."
+            )
+        return value
+
     def create(self, validated_data):
+        validated_data.pop("accept_terms")
         password = validated_data.pop("password")
         user = User(**validated_data)
         user.set_password(password)
+        user.terms_accepted_at = timezone.now()
         user.save()
         return user
 

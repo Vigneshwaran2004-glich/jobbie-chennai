@@ -13,6 +13,9 @@ export default function LocationPicker({ value, onChange }) {
   const mapRef = useRef(null)
   const [locating, setLocating] = useState(false)
   const [error, setError] = useState('')
+  const [initialView] = useState(() =>
+    value ? { longitude: value.lng, latitude: value.lat, zoom: 15 } : CHENNAI_VIEW,
+  )
 
   function flyTo(lat, lng, zoom) {
     mapRef.current?.flyTo({ center: [lng, lat], zoom, duration: 900 })
@@ -57,7 +60,7 @@ export default function LocationPicker({ value, onChange }) {
       <div className="picker-map">
         <Map
           ref={mapRef}
-          initialViewState={CHENNAI_VIEW}
+          initialViewState={initialView}
           mapStyle={MAP_STYLE}
           cooperativeGestures
           cursor="crosshair"

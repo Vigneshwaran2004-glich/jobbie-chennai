@@ -348,3 +348,45 @@ a.badge-wait:hover { text-decoration: underline; text-underline-offset: 3px; }
 .reviews.one-column { grid-template-columns: minmax(0, 1fr); }
 
 a.whoami:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Contact card, checkbox, legal pages, footer ---------- */
+
+.contact-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--mist);
+}
+
+.contact-title { font-weight: 700; }
+.contact-phone { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; }
+
+.check { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.check input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ink); }
+.check a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.legal { display: grid; gap: 12px; max-width: 720px; margin: 0 auto; }
+.legal h1 { font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 700; }
+.legal h2 { margin-top: 12px; font-size: 1.25rem; font-weight: 700; }
+.legal ul { display: grid; gap: 6px; padding-left: 20px; list-style: disc; }
+
+.site-footer { border-top: 1px solid var(--line); background: var(--paper); }
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.site-footer nav { display: flex; gap: 18px; }
+.site-footer a { color: var(--ink); font-weight: 600; }
+.site-footer a:hover { text-decoration: underline; text-underline-offset: 3px; }

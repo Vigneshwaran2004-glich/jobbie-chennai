@@ -4,6 +4,7 @@ import { CalendarDays, Clock, Users } from 'lucide-react'
 import { errorMessage } from '../api/client.js'
 import { applyToJob, fetchMyApplications } from '../api/jobs.js'
 import { dayLabel, formatDate, formatPay, formatTimeRange } from '../lib/format.js'
+import ContactCard from './ContactCard.jsx'
 import ReportDialog from './ReportDialog.jsx'
 
 const STATUS_TEXT = {
@@ -73,9 +74,13 @@ export default function ApplyCard({ job, user, authLoading }) {
     if (!isWorker) return <p className="notice">Only worker accounts can apply for jobs.</p>
     if (application === undefined) return <p className="hint">Checking your application…</p>
     if (application) {
+      const showContact = application.status === 'accepted' && job.status !== 'cancelled'
       return (
         <>
           <p className={`status status-${application.status}`}>{STATUS_TEXT[application.status]}</p>
+          {showContact && (
+            <ContactCard name={job.provider_name} phone={job.provider_phone} jobTitle={job.title} />
+          )}
           <p className="hint center">
             <button type="button" className="link-button" onClick={() => setReportOpen(true)}>
               Report this host
@@ -89,7 +94,8 @@ export default function ApplyCard({ job, user, authLoading }) {
       return (
         <>
           <p className="notice">
-            Your profile has to be verified by the Jobbie team before you can apply.
+            Your profile has to be verified by the Jobbie team before you can apply.{' '}
+            <Link to="/profile">Request verification</Link>
           </p>
           <button type="button" className="btn btn-marigold apply-btn" disabled>Apply</button>
         </>

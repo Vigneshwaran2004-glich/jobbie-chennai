@@ -14,6 +14,7 @@ export default function Register() {
     area: '',
     bio: '',
   })
+  const [agree, setAgree] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -26,7 +27,12 @@ export default function Register() {
     setError('')
     setBusy(true)
     try {
-      const payload = { ...form, username: form.username.trim(), email: form.email.trim() }
+      const payload = {
+        ...form,
+        username: form.username.trim(),
+        email: form.email.trim(),
+        accept_terms: agree,
+      }
       if (form.role !== 'worker') delete payload.bio
       await register(payload)
       navigate('/')
@@ -142,6 +148,19 @@ export default function Register() {
               />
             </div>
           )}
+
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={agree}
+              onChange={(event) => setAgree(event.target.checked)}
+              required
+            />
+            <span>
+              I am 18 or older, and I accept the <Link to="/terms">Terms</Link> and the{' '}
+              <Link to="/privacy">Privacy Policy</Link>.
+            </span>
+          </label>
 
           <button type="submit" className="btn btn-marigold" disabled={busy}>
             {busy ? 'Creating account…' : 'Create account'}

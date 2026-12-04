@@ -18,6 +18,7 @@ import { useAuth } from '../context/useAuth.js'
 import { dayLabel, formatDate, formatPay, formatTimeRange } from '../lib/format.js'
 import { applicationStatus, jobStatus } from '../lib/status.js'
 import JobPhotosEditor from '../components/JobPhotosEditor.jsx'
+import ContactCard from '../components/ContactCard.jsx'
 
 const ORDER = { pending: 0, accepted: 1, rejected: 2, withdrawn: 3 }
 const todayIso = () => new Date().toLocaleDateString('en-CA')
@@ -53,6 +54,13 @@ function Applicant({ application, job, review, locked, onDecide, onPaid, onRepor
       {application.worker_bio && <p className="applicant-bio">{application.worker_bio}</p>}
       {application.message && (
         <blockquote className="applicant-message">&ldquo;{application.message}&rdquo;</blockquote>
+      )}
+       {application.status === 'accepted' && job.status !== 'cancelled' && job.status !== 'completed' && (
+        <ContactCard
+          name={application.worker_name}
+          phone={application.worker_phone}
+          jobTitle={job.title}
+        />
       )}
 
       {completed && (
@@ -248,6 +256,13 @@ export default function ManageJob() {
         <p className="hint">
           {job.address_text} &middot; <Link to={`/jobs/${job.id}`}>View public page</Link>
         </p>
+         {job.status === 'open' && (
+          <div>
+            <Link to={`/my-jobs/${job.id}/edit`} className="btn btn-outline btn-small">
+              Edit details
+            </Link>
+          </div>
+        )}
       </header>
 
       {(isLive || job.status === 'in_progress') && (

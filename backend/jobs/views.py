@@ -127,15 +127,61 @@ class MyJobsView(generics.ListAPIView):
 
 
 class JobDetailView(generics.RetrieveUpdateAPIView):
-    queryset = Job.objects.select_related("provider", "category").prefetch_related("photos")
+    queryset = (
+        Job.objects.select_related("provider", "category")
+        .prefetch_related("photos")
+        .annotate(
+            pending_count=Count(
+                "applications",
+                filter=Q(applications__status=Application.Status.PENDING),
+                distinct=True,
+            ),
+            accepted_count=Count(
+                "applications",
+                filter=Q(applications__status=Application.Status.ACCEPTED),
+                distinct=True,
+            ),
+        )
+    )
     serializer_class = JobSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsJobOwnerOrReadOnly]
     http_method_names = ["get", "patch", "head", "options"]
 
+    CORE_FIELDS = (
+        "pay_amount", "date", "start_time", "end_time",
+        "latitude", "longitude", "address_text",
+    )
+
     def perform_update(self, serializer):
-        if serializer.instance.status != Job.Status.OPEN:
+        job = serializer.instance
+        if job.status != Job.Status.OPEN:
             raise ValidationError({"detail": "Only open jobs can be edited."})
-        serializer.save()
+
+        accepted = job.applications.filter(status=Application.Status.ACCEPTED).count()
+        data = serializer.validated_data
+
+        if accepted:
+            changed = [
+                name for name in self.CORE_FIELDS
+                if name in data and data[name] != getattr(job, name)
+            ]
+            if changed:
+                raise ValidationError({
+                    "detail": (
+                        "You cannot change the pay, time or place after a worker has "
+                        "been accepted. Cancel the job instead."
+                    )
+                })
+
+        if "workers_needed" in data and data["workers_needed"] < accepted:
+            raise ValidationError({
+                "workers_needed": f"You have already accepted {accepted} worker(s)."
+            })
+
+        job = serializer.save()
+        if accepted and accepted >= job.workers_needed:
+            job.status = Job.Status.FILLED
+            job.save(update_fields=["status"])
 
 
 class ApplyToJobView(APIView):

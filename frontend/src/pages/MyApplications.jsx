@@ -13,6 +13,7 @@ import { useAuth } from '../context/useAuth.js'
 import { jobPhoto } from '../lib/categoryLook.js'
 import { dayLabel, formatDate, formatPay, formatTimeRange } from '../lib/format.js'
 import { applicationStatus } from '../lib/status.js'
+import ContactCard from '../components/ContactCard.jsx'
 
 const LIVE = ['open', 'filled', 'in_progress']
 
@@ -78,6 +79,10 @@ function ApplicationCard({ application, review, busy, onWithdraw, onReviewed }) 
         )}
         {application.status === 'pending' && (
           <p className="hint">The exact location is shared once the host accepts you.</p>
+        )}
+
+        {accepted && !completed && (
+          <ContactCard name={job.provider_name} phone={job.provider_phone} jobTitle={job.title} />
         )}
 
         {completed && (
