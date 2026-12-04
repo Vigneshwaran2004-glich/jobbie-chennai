@@ -4,20 +4,23 @@ from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import ValidationError
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.exceptions import ValidationError
 
-from .models import Application, Category, Job, Report, Review
+from .models import Application, Category, Job, JobPhoto, Report, Review
 from .permissions import IsJobOwnerOrReadOnly, IsProvider, IsVerified, IsWorker
+from .photos import MAX_PHOTOS, clean_image
+from .privacy import exact_job_ids
 from .serializers import (
     ApplicationSerializer,
     CategorySerializer,
+    JobPhotoSerializer,
     JobSerializer,
     ReportSerializer,
     ReviewSerializer,
 )
-from .privacy import exact_job_ids
 from .utils import haversine_km
 
 User = get_user_model()
@@ -41,7 +44,7 @@ class JobListCreateView(generics.ListCreateAPIView):
         queryset = Job.objects.filter(
             status=Job.Status.OPEN,
             date__gte=timezone.localdate(),
-        ).select_related("provider", "category")
+        ).select_related("provider", "category").prefetch_related("photos")
 
         category = self.request.query_params.get("category")
         if category:
@@ -106,6 +109,7 @@ class MyJobsView(generics.ListAPIView):
         return (
             Job.objects.filter(provider=self.request.user)
             .select_related("provider", "category")
+            .prefetch_related("photos")
             .annotate(
                 pending_count=Count(
                     "applications",
@@ -123,7 +127,7 @@ class MyJobsView(generics.ListAPIView):
 
 
 class JobDetailView(generics.RetrieveUpdateAPIView):
-    queryset = Job.objects.select_related("provider", "category")
+    queryset = Job.objects.select_related("provider", "category").prefetch_related("photos")
     serializer_class = JobSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsJobOwnerOrReadOnly]
     http_method_names = ["get", "patch", "head", "options"]
@@ -491,3 +495,59 @@ class MyReviewsView(generics.ListAPIView):
             .select_related("reviewer", "reviewee")
             .order_by("-created_at")
         )
+    
+class JobPhotoCreateView(APIView):
+    permission_classes = [IsProvider]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request, pk):
+        job = get_object_or_404(Job, pk=pk, provider=request.user)
+
+        if job.status not in (Job.Status.OPEN, Job.Status.FILLED):
+            return Response(
+                {"detail": "Photos can only be changed while the job is open or filled."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if job.photos.count() >= MAX_PHOTOS:
+            return Response(
+                {"detail": f"A job can have at most {MAX_PHOTOS} photos."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        upload = request.data.get("image")
+        if upload is None:
+            return Response(
+                {"detail": "Send an image file in the 'image' field."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            cleaned = clean_image(upload)
+        except ValueError as error:
+            return Response({"detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
+
+        photo = JobPhoto.objects.create(job=job, image=cleaned)
+        return Response(
+            JobPhotoSerializer(photo, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class JobPhotoDeleteView(APIView):
+    permission_classes = [IsProvider]
+
+    def delete(self, request, pk, photo_id):
+        photo = get_object_or_404(
+            JobPhoto.objects.select_related("job"),
+            pk=photo_id,
+            job_id=pk,
+            job__provider=request.user,
+        )
+        if photo.job.status not in (Job.Status.OPEN, Job.Status.FILLED):
+            return Response(
+                {"detail": "Photos can only be changed while the job is open or filled."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        photo.image.delete(save=False)
+        photo.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

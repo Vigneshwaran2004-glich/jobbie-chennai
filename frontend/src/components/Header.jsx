@@ -12,11 +12,13 @@ function linksFor(user) {
     return [
       { to: '/my-jobs', label: 'My jobs' },
       { to: '/post', label: 'Post a job' },
+      { to: '/profile', label: 'Profile' },
     ]
   }
   return [
     { to: '/jobs', label: 'Find work' },
     { to: '/my-applications', label: 'My applications' },
+    { to: '/profile', label: 'Profile' },
   ]
 }
 
@@ -46,7 +48,7 @@ export default function Header() {
         <div className="header-actions">
           {user ? (
             <>
-              <span className="whoami">{user.username}</span>
+              <Link to="/profile" className="whoami">{user.username}</Link>
               <span className={user.is_verified ? 'chip chip-ok' : 'chip'}>
                 {user.is_verified ? 'Verified' : 'Awaiting verification'}
               </span>

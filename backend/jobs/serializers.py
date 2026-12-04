@@ -2,7 +2,7 @@ from django.db.models import Avg
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Application, Category, Job, Report, Review
+from .models import Application, Category, Job, JobPhoto, Report, Review
 from .privacy import exact_job_ids
 
 
@@ -12,6 +12,19 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = ["id", "name"]
 
 
+class JobPhotoSerializer(serializers.ModelSerializer):
+    url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = JobPhoto
+        fields = ["id", "url"]
+
+    def get_url(self, obj):
+        request = self.context.get("request")
+        url = obj.image.url
+        return request.build_absolute_uri(url) if request is not None else url
+
+
 class JobSerializer(serializers.ModelSerializer):
     provider_name = serializers.CharField(source="provider.username", read_only=True)
     provider_verified = serializers.BooleanField(source="provider.is_verified", read_only=True)
@@ -19,7 +32,7 @@ class JobSerializer(serializers.ModelSerializer):
     distance_km = serializers.SerializerMethodField()
     pending_count = serializers.SerializerMethodField()
     accepted_count = serializers.SerializerMethodField()
-
+    photos = serializers.SerializerMethodField()
 
     class Meta:
         model = Job
@@ -28,18 +41,22 @@ class JobSerializer(serializers.ModelSerializer):
             "category", "category_name",
             "title", "description", "pay_amount", "date", "start_time", "end_time",
             "address_text", "latitude", "longitude", "workers_needed",
-            "status", "distance_km", "pending_count", "accepted_count", "created_at",
+            "status", "distance_km", "pending_count", "accepted_count", "photos",
+            "created_at",
         ]
         read_only_fields = ["id", "provider", "status", "created_at"]
 
     def get_distance_km(self, obj):
         return getattr(obj, "distance_km", None)
-    
+
     def get_pending_count(self, obj):
         return getattr(obj, "pending_count", None)
 
     def get_accepted_count(self, obj):
         return getattr(obj, "accepted_count", None)
+
+    def get_photos(self, obj):
+        return JobPhotoSerializer(obj.photos.all(), many=True, context=self.context).data
 
     def _exact_ids(self):
         request = self.context.get("request")

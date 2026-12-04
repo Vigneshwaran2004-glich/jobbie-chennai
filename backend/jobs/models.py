@@ -117,3 +117,14 @@ class Report(models.Model):
 
     def __str__(self):
         return f"Report on {self.reported_user}: {self.reason}"
+    
+class JobPhoto(models.Model):
+    job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="photos")
+    image = models.ImageField(upload_to="job_photos/")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"Photo {self.id} for {self.job}"

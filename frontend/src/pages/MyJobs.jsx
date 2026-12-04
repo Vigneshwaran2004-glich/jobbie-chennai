@@ -30,10 +30,13 @@ function JobRow({ job }) {
       <div className="my-job-foot">
         <strong>{formatPay(job.pay_amount)}</strong>
         {job.pending_count > 0 && (
-           <Link to={`/my-jobs/${job.id}`} className="badge-wait">
+          <Link to={`/my-jobs/${job.id}`} className="badge-wait">
             {job.pending_count} {job.pending_count === 1 ? 'application' : 'applications'} waiting
           </Link>
         )}
+        <Link to={`/my-jobs/${job.id}`} className="btn btn-outline btn-small push-right">
+          Manage
+        </Link>
       </div>
     </li>
   )
@@ -79,7 +82,7 @@ export default function MyJobs() {
       <section className="coming-soon">
         <h1>This page is for hosts</h1>
         <p>As a worker, you can follow your applications instead.</p>
-        <Link to="/" className="btn btn-ink">Find work</Link>
+        <Link to="/my-applications" className="btn btn-ink">My applications</Link>
       </section>
     )
   }
@@ -99,6 +102,12 @@ export default function MyJobs() {
       {location.state?.created && (
         <p className="notice" role="status">
           &ldquo;{location.state.created}&rdquo; is now live. Workers can see it and apply.
+        </p>
+      )}
+      {location.state?.photoFailures > 0 && (
+        <p className="alert" role="alert">
+          {location.state.photoFailures} photo(s) could not be uploaded. You can add them again from
+          the job&rsquo;s manage page.
         </p>
       )}
 

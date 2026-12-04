@@ -15,15 +15,17 @@ export function categoryLook(name) {
   return LOOKS[name] ?? FALLBACK
 }
 
-// One photo for the card, chosen by the job's id so the list has variety.
+// One photo for a card: the host's first photo, or a category photo as a fallback.
 export function jobPhoto(job) {
+  if (job.photos?.length) return job.photos[0].url
   const { photo } = categoryLook(job.category_name)
   if (!photo) return null
   return `/photos/${photo}-${(job.id % PHOTOS_PER_CATEGORY) + 1}.jpg`
 }
 
-// All the category's photos for the gallery, starting from a different one per job.
+// All photos for the gallery.
 export function jobPhotos(job) {
+  if (job.photos?.length) return job.photos.map((photo) => photo.url)
   const { photo } = categoryLook(job.category_name)
   if (!photo) return []
   const start = job.id % PHOTOS_PER_CATEGORY

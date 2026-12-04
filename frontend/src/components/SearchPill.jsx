@@ -21,8 +21,7 @@ export default function SearchPill({ onPlace, onLocate, locating }) {
     onPlace({ lat: area.lat, lng: area.lng, label: area.name })
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  async function handleSubmit() {
     if (suggestions.length > 0) {
       choose(suggestions[active >= 0 ? active : 0])
       return
@@ -47,7 +46,10 @@ export default function SearchPill({ onPlace, onLocate, locating }) {
   }
 
   function handleKeyDown(event) {
-    if (event.key === 'ArrowDown') {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      handleSubmit()
+    } else if (event.key === 'ArrowDown') {
       event.preventDefault()
       setOpen(true)
       setActive((index) => Math.min(index + 1, suggestions.length - 1))
@@ -61,7 +63,7 @@ export default function SearchPill({ onPlace, onLocate, locating }) {
   }
 
   return (
-    <form className="search-pill" onSubmit={handleSubmit} role="search">
+    <div className="search-pill" role="search">
       <Search size={20} aria-hidden="true" />
       <input
         className="search-input"
@@ -92,7 +94,7 @@ export default function SearchPill({ onPlace, onLocate, locating }) {
       >
         <LocateFixed size={20} aria-hidden="true" />
       </button>
-      <button type="submit" className="search-go" disabled={searching}>
+      <button type="button" className="search-go" onClick={handleSubmit} disabled={searching}>
         {searching ? 'Searching…' : 'Search'}
       </button>
 
@@ -117,6 +119,6 @@ export default function SearchPill({ onPlace, onLocate, locating }) {
       )}
 
       {error && <p className="search-error" role="alert">{error}</p>}
-    </form>
+    </div>
   )
 }

@@ -17,6 +17,7 @@ import ReviewPanel from '../components/ReviewPanel.jsx'
 import { useAuth } from '../context/useAuth.js'
 import { dayLabel, formatDate, formatPay, formatTimeRange } from '../lib/format.js'
 import { applicationStatus, jobStatus } from '../lib/status.js'
+import JobPhotosEditor from '../components/JobPhotosEditor.jsx'
 
 const ORDER = { pending: 0, accepted: 1, rejected: 2, withdrawn: 3 }
 const todayIso = () => new Date().toLocaleDateString('en-CA')
@@ -276,6 +277,7 @@ export default function ManageJob() {
       )}
 
       {actionError && <p className="alert" role="alert">{actionError}</p>}
+      <JobPhotosEditor job={job} onChanged={reload} />
 
       <div>
         <h2 className="section-title">

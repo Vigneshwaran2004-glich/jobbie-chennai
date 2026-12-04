@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Application, Category, Job, Report, Review
+from .models import Application, Category, Job, JobPhoto, Report, Review
 
 
 @admin.register(Category)
@@ -13,6 +13,11 @@ class JobAdmin(admin.ModelAdmin):
     list_display = ("title", "category", "provider", "date", "pay_amount", "status")
     list_filter = ("status", "category", "date")
     search_fields = ("title", "address_text")
+
+
+@admin.register(JobPhoto)
+class JobPhotoAdmin(admin.ModelAdmin):
+    list_display = ("id", "job", "created_at")
 
 
 @admin.register(Application)

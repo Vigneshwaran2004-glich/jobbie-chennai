@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { createJob, fetchCategories } from '../api/jobs.js'
+import { createJob, fetchCategories, uploadJobPhoto } from '../api/jobs.js'
 import LocationPicker from '../components/LocationPicker.jsx'
+import PhotoPicker from '../components/PhotoPicker.jsx'
 import { useAuth } from '../context/useAuth.js'
 import { fieldErrors } from '../lib/apiErrors.js'
 
@@ -33,6 +34,7 @@ export default function PostJob() {
     address_text: '',
   })
   const [point, setPoint] = useState(null)
+  const [photos, setPhotos] = useState([])
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
 
@@ -68,7 +70,18 @@ export default function PostJob() {
         latitude: point.lat,
         longitude: point.lng,
       })
-      navigate('/my-jobs', { state: { created: job.title } })
+
+      // The job exists now, so its photos can be uploaded one by one.
+      let photoFailures = 0
+      for (const file of photos) {
+        try {
+          await uploadJobPhoto(job.id, file)
+        } catch {
+          photoFailures += 1
+        }
+      }
+
+      navigate('/my-jobs', { state: { created: job.title, photoFailures } })
     } catch (err) {
       setErrors(fieldErrors(err))
     } finally {
@@ -205,6 +218,11 @@ export default function PostJob() {
               <FieldError text={errors.end_time} />
             </div>
           </div>
+
+          <div className="field">
+            <p className="field-label">Photos (optional)</p>
+            <PhotoPicker files={photos} onChange={setPhotos} />
+          </div>
         </div>
 
         <div className="post-location">
@@ -231,7 +249,7 @@ export default function PostJob() {
         <div className="post-submit">
           {errors.general && <p className="alert" role="alert">{errors.general}</p>}
           <button type="submit" className="btn btn-marigold" disabled={busy || !user.is_verified}>
-            {busy ? 'Posting…' : 'Post job'}
+            {busy ? (photos.length > 0 ? 'Posting and uploading photos…' : 'Posting…') : 'Post job'}
           </button>
         </div>
       </form>

@@ -15,17 +15,27 @@ export default function Explore() {
 
   const [categories, setCategories] = useState([])
   const [category, setCategory] = useState(null)
-  const [place, setPlace] = useState(null)
+  // undefined = use the worker's saved area, null = show all of Chennai, object = a chosen place
+  const [placeChoice, setPlaceChoice] = useState(undefined)
   const [radiusKm, setRadiusKm] = useState(10)
   const [result, setResult] = useState({ key: null, jobs: [], error: '' })
   const [locating, setLocating] = useState(false)
   const [locateError, setLocateError] = useState('')
 
+  const savedPlace =
+    user?.role === 'worker' && user.latitude != null && user.longitude != null
+      ? { lat: user.latitude, lng: user.longitude, label: user.area || 'you' }
+      : null
+  const place = placeChoice === undefined ? savedPlace : placeChoice
+  const usingSaved = placeChoice === undefined && savedPlace !== null
+  const placeLat = place?.lat
+  const placeLng = place?.lng
+
   const requestKey = [
     user?.id ?? 'guest',
-    place?.lat ?? 'all',
-    place?.lng ?? 'all',
-    place ? radiusKm : 'all',
+    placeLat ?? 'all',
+    placeLng ?? 'all',
+    placeLat != null ? radiusKm : 'all',
     category ?? 'any',
   ].join('|')
   const loading = result.key !== requestKey
@@ -42,9 +52,9 @@ export default function Explore() {
     if (authLoading) return undefined
     let ignore = false
     fetchJobs({
-      lat: place?.lat,
-      lng: place?.lng,
-      radiusKm: place ? radiusKm : undefined,
+      lat: placeLat,
+      lng: placeLng,
+      radiusKm: placeLat != null ? radiusKm : undefined,
       category,
     })
       .then((data) => {
@@ -56,15 +66,15 @@ export default function Explore() {
     return () => {
       ignore = true
     }
-  }, [authLoading, requestKey, place, radiusKm, category])
+  }, [authLoading, requestKey, placeLat, placeLng, radiusKm, category])
 
   function handlePlace(next) {
-    setPlace(next)
+    setPlaceChoice(next)
     setLocateError('')
   }
 
   function handleClear() {
-    setPlace(null)
+    setPlaceChoice(null)
     setCategory(null)
   }
 
@@ -110,9 +120,16 @@ export default function Explore() {
         <div className="list-head">
           <h1>{headline}</h1>
           <p>
-            {place
-              ? 'Nearest first. Open a job to see where it is on the map.'
-              : 'Pick up a few hours of paid work, close to home.'}
+            {usingSaved ? (
+              <>
+                Showing jobs near your saved area, nearest first.{' '}
+                <Link to="/profile">Change it in your profile</Link>.
+              </>
+            ) : place ? (
+              'Nearest first. Open a job to see where it is on the map.'
+            ) : (
+              'Pick up a few hours of paid work, close to home.'
+            )}
           </p>
         </div>
 

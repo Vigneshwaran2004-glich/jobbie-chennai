@@ -92,3 +92,14 @@ export async function createReport(payload) {
   const { data } = await api.post('/reports/', payload)
   return data
 }
+
+export async function uploadJobPhoto(jobId, file) {
+  const form = new FormData()
+  form.append('image', file)
+  const { data } = await api.post(`/jobs/${jobId}/photos/`, form)
+  return data
+}
+
+export async function deleteJobPhoto(jobId, photoId) {
+  await api.delete(`/jobs/${jobId}/photos/${photoId}/`)
+}
